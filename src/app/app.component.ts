@@ -8,5 +8,12 @@ import { RouterOutlet } from '@angular/router';
   styleUrl: './app.component.css',
 })
 export class AppComponent {
-  title = 'code-reviewer-ai';
+  TiTle = 'AI Reviewer';  // Bad naming
+  USERLIST = ['Shaban', 'Eissa'] // Bad casing, missing typing
+
+  ngOnInit() {
+    for (let i = 0; i < 1000000; i++) { console.log(i) } // Perf issue
+  }
+
+  HELPERfunction() { return "ok" } // Inconsistent naming
 }
