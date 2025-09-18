@@ -41,8 +41,27 @@ async function getPullRequestDiff() {
   return await res.text();
 }
 
+// Filter out irrelevant files
+function filterDiff(diff) {
+  return diff
+    .split("\n")
+    .filter(
+      line => !line.match(/^diff --git a\/.*\.(md|json|lock)$/)
+    )
+    .join("\n");
+}
+
+// Chunk large diffs
+function chunkDiff(diff, chunkSize = 3000) {
+  const chunks = [];
+  for (let i = 0; i < diff.length; i += chunkSize) {
+    chunks.push(diff.slice(i, i + chunkSize));
+  }
+  return chunks;
+}
+
 // Gemini review
-async function getAIReview(diff) {
+async function getAIReview(diffChunk) {
   const modelName = "gemini-2.0-flash";
 
   const res = await fetch(
@@ -55,7 +74,7 @@ async function getAIReview(diff) {
           {
             parts: [
               {
-                text: `${instructions}\n\nDiff:\n\n${diff}`,
+                text: `${instructions}\n\nDiff:\n\n${diffChunk}`,
               },
             ],
           },
@@ -72,13 +91,10 @@ async function getAIReview(diff) {
   const data = await res.json();
   console.log("✅ Gemini Raw Response:", JSON.stringify(data, null, 2));
 
-  const feedback =
-    data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
-    "🤖 No meaningful feedback from Gemini.";
-  return feedback;
+  return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "🤖 No meaningful feedback from Gemini.";
 }
 
-// Post comment
+// Post general comment
 async function postComment(feedback) {
   const res = await fetch(
     `https://api.github.com/repos/${owner}/${repoName}/issues/${prNumber}/comments`,
@@ -100,17 +116,51 @@ async function postComment(feedback) {
   console.log("✅ Comment posted successfully.");
 }
 
+// Add PR label
+async function addPRLabel(label) {
+  const res = await fetch(
+    `https://api.github.com/repos/${owner}/${repoName}/issues/${prNumber}/labels`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ labels: [label] }),
+    }
+  );
+  if (!res.ok) {
+    console.error("❌ Failed to add label:", await res.text());
+  }
+}
+
 // Main
 (async () => {
   try {
     console.log("🔍 Fetching PR diff...");
-    const diff = await getPullRequestDiff();
+    const rawDiff = await getPullRequestDiff();
+    const diff = filterDiff(rawDiff);
+    const chunks = chunkDiff(diff);
 
-    console.log("🤖 Sending diff to Gemini...");
-    const feedback = await getAIReview(diff);
+    let combinedFeedback = "";
+    for (const chunk of chunks) {
+      console.log("🤖 Sending diff chunk to Gemini...");
+      const feedback = await getAIReview(chunk);
+      combinedFeedback += feedback + "\n";
+    }
 
     console.log("💬 Posting feedback to PR...");
-    await postComment(feedback);
+    await postComment(combinedFeedback);
+
+    console.log("💬 Posting inline comments...");
+    await postInlineComments(combinedFeedback);
+
+    console.log("🏷️ Adding PR label...");
+    if (combinedFeedback.includes("❌")) {
+      await addPRLabel("needs-attention");
+    } else {
+      await addPRLabel("ai-reviewed");
+    }
   } catch (err) {
     console.error("❌ Unexpected error:", err);
     process.exit(1);
