@@ -116,6 +116,38 @@ async function postComment(feedback) {
   console.log("✅ Comment posted successfully.");
 }
 
+// Post inline comments
+async function postInlineComments(feedback) {
+  // Example: match lines like "Line 12: Variable naming issue"
+  const regex = /Line (\d+): (.+)/g;
+  let match;
+  while ((match = regex.exec(feedback)) !== null) {
+    const line = parseInt(match[1]);
+    const comment = match[2];
+
+    const res = await fetch(
+      `https://api.github.com/repos/${owner}/${repoName}/pulls/${prNumber}/comments`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          body: `🤖 AI Feedback: ${comment}`,
+          path: "src/app/app.component.ts", // MVP assumes main file
+          line: line,
+          side: "RIGHT",
+        }),
+      }
+    );
+
+    if (!res.ok) {
+      console.error("❌ Failed to post inline comment:", await res.text());
+    }
+  }
+}
+
 // Add PR label
 async function addPRLabel(label) {
   const res = await fetch(
