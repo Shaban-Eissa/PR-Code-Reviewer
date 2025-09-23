@@ -122,14 +122,13 @@ function extractSection(text, section) {
     const review = cleanMarkdown(await askGemini(reviewPrompt));
 
     const finalComment = [
-      "# 🤖 AI Pull Request Summary",
+      "## 🤖 AI Pull Request Summary",
       "",
       "### Summary of Changes",
       summary,
       "",
-      "---",
       "",
-      "# 🔍 AI Code Review",
+      "## 🔍 AI Code Review",
       "",
       "### ✅ Naming",
       extractSection(review, "Naming"),
