@@ -68,26 +68,40 @@ async function postComment(body) {
 
     console.log("📝 Generating summary...");
     const summaryPrompt = `You are a senior frontend engineer. Summarize the key changes in this PR for a reviewer.
-      Focus on:
-      - Added/removed components
-      - Major logic changes
-      - Any suspicious or unconventional patterns
-      Write in plain English, concise.
+    Format as clean GitHub Markdown. Use:
+    - Bullet points for changes
+    - Headings for sections
+    - No conversational fillers ("Okay," "Here's")
+    - Keep it concise and professional
 
-      PR Diff:\n\n${diff}`;
+    PR Diff:
+    ${diff}`;
+
     const summary = await askGemini(summaryPrompt);
 
     console.log("🔎 Generating detailed review...");
-    const reviewPrompt = `${instructions}\n\nHere is the PR diff:\n\n${diff}`;
+    const reviewPrompt = `${instructions}
+
+    Format the review as GitHub Markdown:
+    - Use ✅ and ❌ checkmarks
+    - Organize into sections: Naming, Syntax, Performance, Readability, Accessibility
+    - No conversational fillers
+    - Only provide direct, useful feedback
+
+    PR Diff:
+    ${diff}`;
+
     const review = await askGemini(reviewPrompt);
 
     const finalComment = `
-      ### 🤖 AI Pull Request Summary
-      ${summary}
+    ## 🤖 AI Pull Request Summary
+    ${summary.trim()}
 
-      ### 🔍 AI Code Review
-      ${review}
-      `;
+    ---
+
+    ## 🔍 AI Code Review
+    ${review.trim()}
+    `;
 
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
