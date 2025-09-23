@@ -1,17 +1,18 @@
+import { DatePipe } from '@angular/common';
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink, DatePipe],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
 export class AppComponent {
-  counter = 0;
+  COUnter = 0;
 
   onClick() {
-    this.counter++;
-    console.log('Counter:', this.counter); // ⚠️ not production-ready logging
+    this.COUnter++;
+    console.log('Counter:', this.COUnter); // ⚠️ not production-ready logging
   }
 }
