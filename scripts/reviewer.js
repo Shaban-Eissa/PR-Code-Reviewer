@@ -62,30 +62,10 @@ async function postComment(body) {
 
 function cleanMarkdown(text) {
   return text
-    .replace(/```[\s\S]*?```/g, "") // remove code blocks
-    .replace(/^(#+\s*)/gm, "")      // remove stray markdown headers
-    .replace(/^[^\n]*Okay.*$/gim, "") // remove "Okay..." style
-    .replace(/\n{3,}/g, "\n\n")     // collapse too many newlines
+    .replace(/^#+/gm, "") // remove headings
+    .replace(/Okay.*?:/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
-}
-
-function getInstruction(section) {
-  const regex = new RegExp(`## ${section}[\\s\\S]*?(?=##|$)`, "i");
-  const match = instructions.match(regex);
-  return match ? match[0].replace(`## ${section}`, "").trim() : "";
-}
-
-const summaryInstructions = getInstruction("Summary Instructions");
-const reviewInstructions = getInstruction("Review Instructions");
-
-function extractSections(text) {
-  const summaryStart = text.indexOf("### Summary of Changes");
-  const reviewStart = text.indexOf("### Code Review");
-
-  const summary = text.slice(summaryStart, reviewStart).trim();
-  const review = text.slice(reviewStart).trim();
-
-  return `${summary}\n\n${review}`;
 }
 
 // Main
@@ -95,50 +75,23 @@ function extractSections(text) {
     const diff = await getPullRequestDiff();
 
     console.log("📝 Generating summary...");
-    const summaryPrompt = `
-    You are a senior frontend engineer.
-    Summarize the PR changes ONLY in this format:
-
-    ### Summary of Changes
-    - Added ...
-    - Removed ...
-    - Changed ...
-
-    Rules:
-    - Output ONLY this section.
-    - No extra text, no code blocks, no commentary.
-
-    PR Diff:
-    ${diff}
-    `;
-
+    const summaryPrompt = `${instructions}\n\nWrite a short PR summary based ONLY on the following diff:\n${diff}`;
     const summary = cleanMarkdown(await askGemini(summaryPrompt));
 
     console.log("📝 Generating review...");
-    const reviewPrompt = `
-    You are a senior frontend reviewer.
-    Write a PR code review ONLY in this format:
-
-    ### Code Review
-    - **Naming**: ✅ / ❌ with explanation
-    - **Syntax**: ✅ / ❌ with explanation
-    - **Performance**: ✅ / ❌ with explanation
-    - **Readability**: ✅ / ❌ with explanation
-    - **Accessibility**: N/A or ❌ with explanation
-
-    Rules:
-    - Output ONLY this section.
-    - No extra text, no code blocks, no commentary.
-
-    PR Diff:
-    ${diff}
-    `;
-
+    const reviewPrompt = `${instructions}\n\nNow perform a strict code review of the following diff:\n${diff}`;
     const review = cleanMarkdown(await askGemini(reviewPrompt));
 
-    const rawOutput = `${summary}\n\n${review}`;
-    const finalComment = extractSections(rawOutput);
-    
+    const finalComment = [
+      "## 🤖 AI Pull Request Summary",
+      "",
+      summary,
+      "",
+      "## 🔍 AI Code Review",
+      "",
+      review
+    ].join("\n");
+
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
 
