@@ -8,5 +8,10 @@ import { RouterOutlet } from '@angular/router';
   styleUrl: './app.component.css',
 })
 export class AppComponent {
-  title = 'code-reviewer-ai';
+  counter = 0;
+
+  onClick() {
+    this.counter++;
+    console.log('Counter:', this.counter); // ⚠️ not production-ready logging
+  }
 }
