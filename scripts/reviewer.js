@@ -68,11 +68,14 @@ function cleanMarkdown(text) {
     .trim();
 }
 
-function extractSection(text, section) {
-  const regex = new RegExp(`### ${section}[\\s\\S]*?(?=###|$)`, "i");
-  const match = text.match(regex);
-  return match ? match[0].replace(`### ${section}`, "").trim() : "N/A";
+function getInstruction(section) {
+  const regex = new RegExp(`## ${section}[\\s\\S]*?(?=##|$)`, "i");
+  const match = instructions.match(regex);
+  return match ? match[0].replace(`## ${section}`, "").trim() : "";
 }
+
+const summaryInstructions = getInstruction("Summary Instructions");
+const reviewInstructions = getInstruction("Review Instructions");
 
 // Main
 (async () => {
@@ -81,36 +84,11 @@ function extractSection(text, section) {
     const diff = await getPullRequestDiff();
 
     console.log("📝 Generating summary...");
-    const summaryPrompt = `You are a senior frontend engineer.
-    Summarize the PR changes as clean GitHub Markdown with this format:
-
-    ### Summary of Changes
-    - Added ...
-    - Removed ...
-    - Changed ...
-
-    Do NOT add extra headers, no "Okay" phrases, no duplicate ## titles.
-
-    PR Diff:
-    ${diff}`;
-
+    const summaryPrompt = `${summaryInstructions}\n\nPR Diff:\n${diff}`;
     const summary = cleanMarkdown(await askGemini(summaryPrompt));
 
-    const reviewPrompt = `You are a senior frontend reviewer.
-    Write a PR review as a clean GitHub Markdown bullet list in this format:
-
-    ### Code Review
-    - **Naming**: ✅ / ❌ comments
-    - **Syntax**: ✅ / ❌ comments
-    - **Performance**: ✅ / ❌ comments
-    - **Readability**: ✅ / ❌ comments
-    - **Accessibility**: ✅ / ❌ comments
-
-    Do NOT add extra headers or conversational text. Output only bullet points.
-
-    PR Diff:
-    ${diff}`;
-
+    console.log("📝 Generating review...");
+    const reviewPrompt = `${reviewInstructions}\n\nPR Diff:\n${diff}`;
     const review = cleanMarkdown(await askGemini(reviewPrompt));
 
     const finalComment = [
@@ -121,7 +99,7 @@ function extractSection(text, section) {
       "",
       "## 🔍 AI Code Review",
       "",
-      review    
+      review
     ].join("\n");
 
     console.log("💬 Posting combined comment...");
