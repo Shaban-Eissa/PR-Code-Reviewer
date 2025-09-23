@@ -62,11 +62,11 @@ async function postComment(body) {
 
 function cleanMarkdown(text) {
   return text
-    .replace(/```[\s\S]*?```/g, "")  // remove any code fences
-    .replace(/^#+/gm, "")            // remove stray headings
-    .replace(/Okay.*?:/gi, "")       // remove "Okay, here's..." style
-    .replace(/\n{3,}/g, "\n\n")      // collapse extra newlines
-    .trim();
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/^#+/gm, "")
+    .replace(/Okay.*?:/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
 }
 
 function getInstruction(section) {
@@ -84,6 +84,9 @@ function extractSections(text) {
 
   const summary = summaryMatch ? summaryMatch[0].trim() : "";
   const review = reviewMatch ? reviewMatch[0].trim() : "";
+
+  console.log("📄 Extracted Summary:\n", summary);
+  console.log("📄 Extracted Review:\n", review);
 
   return `${summary}\n\n${review}`.trim();
 }
@@ -104,7 +107,7 @@ function extractSections(text) {
 
     const rawOutput = `${summary}\n\n${review}`;
     const finalComment = extractSections(rawOutput);
-    
+
     console.log("🚀 Final Comment Body:\n", finalComment);
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
