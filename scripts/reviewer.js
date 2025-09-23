@@ -77,6 +77,16 @@ function getInstruction(section) {
 const summaryInstructions = getInstruction("Summary Instructions");
 const reviewInstructions = getInstruction("Review Instructions");
 
+function extractSections(text) {
+  const summaryMatch = text.match(/Summary of Changes[\s\S]*?(?=Code Review)/i);
+  const reviewMatch = text.match(/Code Review[\s\S]*/i);
+
+  const summary = summaryMatch ? summaryMatch[0].trim() : "";
+  const review = reviewMatch ? reviewMatch[0].trim() : "";
+
+  return `${summary}\n\n${review}`;
+}
+
 // Main
 (async () => {
   try {
@@ -91,16 +101,9 @@ const reviewInstructions = getInstruction("Review Instructions");
     const reviewPrompt = `${reviewInstructions}\n\nPR Diff:\n${diff}`;
     const review = cleanMarkdown(await askGemini(reviewPrompt));
 
-    const finalComment = [
-      "## 🤖 AI Pull Request Summary",
-      "",
-      summary,
-      "",
-      "",
-      "## 🔍 AI Code Review",
-      "",
-      review
-    ].join("\n");
+    const finalComment = extractSections(
+      `${summary}\n\n${review}`
+    );
 
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
