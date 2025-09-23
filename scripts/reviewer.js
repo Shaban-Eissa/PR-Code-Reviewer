@@ -68,6 +68,12 @@ function cleanMarkdown(text) {
     .trim();
 }
 
+function extractSection(text, section) {
+  const regex = new RegExp(`### ${section}[\\s\\S]*?(?=###|$)`, "i");
+  const match = text.match(regex);
+  return match ? match[0].replace(`### ${section}`, "").trim() : "N/A";
+}
+
 // Main
 (async () => {
   try {
@@ -116,15 +122,31 @@ function cleanMarkdown(text) {
     const review = cleanMarkdown(await askGemini(reviewPrompt));
 
     const finalComment = [
-      "**🤖 AI Pull Request Summary**",
+      "# 🤖 AI Pull Request Summary",
       "",
+      "### Summary of Changes",
       summary,
       "",
-      "**🔍 AI Code Review**",
+      "---",
       "",
-      review
+      "# 🔍 AI Code Review",
+      "",
+      "### ✅ Naming",
+      extractSection(review, "Naming"),
+      "",
+      "### ✅ Syntax",
+      extractSection(review, "Syntax"),
+      "",
+      "### ⚡ Performance",
+      extractSection(review, "Performance"),
+      "",
+      "### 📖 Readability",
+      extractSection(review, "Readability"),
+      "",
+      "### ♿ Accessibility",
+      extractSection(review, "Accessibility"),
     ].join("\n");
-    
+
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
 
