@@ -79,16 +79,13 @@ const summaryInstructions = getInstruction("Summary Instructions");
 const reviewInstructions = getInstruction("Review Instructions");
 
 function extractSections(text) {
-  const summaryMatch = text.match(/Summary of Changes[\s\S]*?(?=Code Review)/i);
-  const reviewMatch = text.match(/Code Review[\s\S]*/i);
+  const summaryMatch = text.match(/(?:###\s*)?summary of changes[\s\S]*?(?=###|code review|$)/i);
+  const reviewMatch = text.match(/(?:###\s*)?code review[\s\S]*/i);
 
   const summary = summaryMatch ? summaryMatch[0].trim() : "";
   const review = reviewMatch ? reviewMatch[0].trim() : "";
 
-  console.log("📄 Extracted Summary:\n", summary);
-  console.log("📄 Extracted Review:\n", review);
-
-  return `${summary}\n\n${review}`.trim();
+  return [summary, review].filter(Boolean).join("\n\n");
 }
 
 // Main
