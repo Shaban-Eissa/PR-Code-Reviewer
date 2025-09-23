@@ -115,13 +115,16 @@ function cleanMarkdown(text) {
 
     const review = cleanMarkdown(await askGemini(reviewPrompt));
 
-    const finalComment = `
-    ## 🤖 AI Pull Request Summary
-    ${summary}
-
-    ## 🔍 AI Code Review
-    ${review}
-    `;
+    const finalComment = [
+      "**🤖 AI Pull Request Summary**",
+      "",
+      summary,
+      "",
+      "**🔍 AI Code Review**",
+      "",
+      review
+    ].join("\n");
+    
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
 
