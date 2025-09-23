@@ -97,24 +97,16 @@ function extractSection(text, section) {
     const summary = cleanMarkdown(await askGemini(summaryPrompt));
 
     const reviewPrompt = `You are a senior frontend reviewer.
-    Write a structured PR review in this exact format:
+    Write a PR review as a clean GitHub Markdown bullet list in this format:
 
-    ### Naming
-    ✅ / ❌ comments
+    ### Code Review
+    - **Naming**: ✅ / ❌ comments
+    - **Syntax**: ✅ / ❌ comments
+    - **Performance**: ✅ / ❌ comments
+    - **Readability**: ✅ / ❌ comments
+    - **Accessibility**: ✅ / ❌ comments
 
-    ### Syntax
-    ✅ / ❌ comments
-
-    ### Performance
-    ✅ / ❌ comments
-
-    ### Readability
-    ✅ / ❌ comments
-
-    ### Accessibility
-    ✅ / ❌ comments
-
-    No conversational text, no extra headers. Output only clean GitHub Markdown.
+    Do NOT add extra headers or conversational text. Output only bullet points.
 
     PR Diff:
     ${diff}`;
@@ -124,26 +116,12 @@ function extractSection(text, section) {
     const finalComment = [
       "## 🤖 AI Pull Request Summary",
       "",
-      "### Summary of Changes",
       summary,
       "",
       "",
       "## 🔍 AI Code Review",
       "",
-      "### ✅ Naming",
-      extractSection(review, "Naming"),
-      "",
-      "### ✅ Syntax",
-      extractSection(review, "Syntax"),
-      "",
-      "### ⚡ Performance",
-      extractSection(review, "Performance"),
-      "",
-      "### 📖 Readability",
-      extractSection(review, "Readability"),
-      "",
-      "### ♿ Accessibility",
-      extractSection(review, "Accessibility"),
+      review    
     ].join("\n");
 
     console.log("💬 Posting combined comment...");
