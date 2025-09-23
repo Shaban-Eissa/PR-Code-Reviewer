@@ -84,7 +84,7 @@ function extractSections(text) {
 
   const summary = summaryMatch ? summaryMatch[0].trim() : "";
   const review = reviewMatch ? reviewMatch[0].trim() : "";
- 
+
   return `${summary}\n\n${review}`.trim();
 }
 
@@ -104,7 +104,8 @@ function extractSections(text) {
 
     const rawOutput = `${summary}\n\n${review}`;
     const finalComment = extractSections(rawOutput);
-
+    
+    console.log("🚀 Final Comment Body:\n", finalComment);
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
 
