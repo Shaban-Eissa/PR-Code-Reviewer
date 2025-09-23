@@ -75,11 +75,23 @@ function cleanMarkdown(text) {
     const diff = await getPullRequestDiff();
 
     console.log("📝 Generating summary...");
-    const summaryPrompt = `${instructions}\n\nWrite a short PR summary based ONLY on the following diff:\n${diff}`;
+    const summaryPrompt = `${instructions}
+
+    ### Task
+    Write ONLY a short, neutral summary of the changes in this PR.
+    Do NOT provide any review or feedback.
+    PR Diff:
+    ${diff}`;
     const summary = cleanMarkdown(await askGemini(summaryPrompt));
 
     console.log("📝 Generating review...");
-    const reviewPrompt = `${instructions}\n\nNow perform a strict code review of the following diff:\n${diff}`;
+    const reviewPrompt = `${instructions}
+
+    ### Task
+    Write ONLY a strict code review of the changes in this PR.
+    Do NOT repeat the summary.
+    PR Diff:
+    ${diff}`;
     const review = cleanMarkdown(await askGemini(reviewPrompt));
 
     const finalComment = [
@@ -89,7 +101,7 @@ function cleanMarkdown(text) {
       "",
       "## 🔍 AI Code Review",
       "",
-      review
+      review,
     ].join("\n");
 
     console.log("💬 Posting combined comment...");
