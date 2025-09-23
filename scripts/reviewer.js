@@ -60,6 +60,14 @@ async function postComment(body) {
   );
 }
 
+function cleanMarkdown(text) {
+  return text
+    .replace(/^#+/gm, "")            // remove any AI-added headings
+    .replace(/Okay.*?:/gi, "")       // remove "Okay, here's..." style
+    .replace(/\n{3,}/g, "\n\n")      // collapse too many newlines
+    .trim();
+}
+
 // Main
 (async () => {
   try {
@@ -67,42 +75,53 @@ async function postComment(body) {
     const diff = await getPullRequestDiff();
 
     console.log("📝 Generating summary...");
-    const summaryPrompt = `You are a senior frontend engineer. Summarize the key changes in this PR for a reviewer.
-    Format as clean GitHub Markdown. Use:
-    - Bullet points for changes
-    - Headings for sections
-    - No conversational fillers ("Okay," "Here's")
-    - Keep it concise and professional
+    const summaryPrompt = `You are a senior frontend engineer.
+    Summarize the PR changes as clean GitHub Markdown with this format:
+
+    ### Summary of Changes
+    - Added ...
+    - Removed ...
+    - Changed ...
+
+    Do NOT add extra headers, no "Okay" phrases, no duplicate ## titles.
 
     PR Diff:
     ${diff}`;
 
-    const summary = await askGemini(summaryPrompt);
+    const summary = cleanMarkdown(await askGemini(summaryPrompt));
 
-    console.log("🔎 Generating detailed review...");
-    const reviewPrompt = `${instructions}
+    const reviewPrompt = `You are a senior frontend reviewer.
+    Write a structured PR review in this exact format:
 
-    Format the review as GitHub Markdown:
-    - Use ✅ and ❌ checkmarks
-    - Organize into sections: Naming, Syntax, Performance, Readability, Accessibility
-    - No conversational fillers
-    - Only provide direct, useful feedback
+    ### Naming
+    ✅ / ❌ comments
+
+    ### Syntax
+    ✅ / ❌ comments
+
+    ### Performance
+    ✅ / ❌ comments
+
+    ### Readability
+    ✅ / ❌ comments
+
+    ### Accessibility
+    ✅ / ❌ comments
+
+    No conversational text, no extra headers. Output only clean GitHub Markdown.
 
     PR Diff:
     ${diff}`;
 
-    const review = await askGemini(reviewPrompt);
+    const review = cleanMarkdown(await askGemini(reviewPrompt));
 
     const finalComment = `
     ## 🤖 AI Pull Request Summary
-    ${summary.trim()}
-
-    ---
+    ${summary}
 
     ## 🔍 AI Code Review
-    ${review.trim()}
+    ${review}
     `;
-
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
 
