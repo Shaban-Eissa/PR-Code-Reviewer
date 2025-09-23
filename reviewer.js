@@ -23,6 +23,15 @@ const [owner, repoName] = repo.split("/");
 // Load instructions
 const instructions = fs.readFileSync("instructions.md", "utf-8");
 
+// Check if this is a comment-triggered run
+const commentBody = process.env.COMMENT_BODY?.toLowerCase() || "";
+const isCommentTrigger = commentBody.includes("@ai-review-bot") || commentBody.includes("run ai review");
+
+if (process.env.GITHUB_EVENT_NAME === "issue_comment" && !isCommentTrigger) {
+  console.log("💬 No AI review requested in the comment. Skipping...");
+  process.exit(0);
+}
+
 // Fetch PR diff
 async function getPullRequestDiff() {
   const res = await fetch(

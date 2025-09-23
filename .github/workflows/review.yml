@@ -3,6 +3,8 @@ name: AI Code Reviewer
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
@@ -27,12 +29,14 @@ jobs:
       - name: Debug env variables (no secrets)
         run: |
           echo "Repository: $GITHUB_REPOSITORY"
-          echo "PR Number: ${{ github.event.pull_request.number }}"
+          echo "PR Number: ${{ github.event.pull_request.number || github.event.issue.number }}"
+          echo "Comment Body: ${{ github.event.comment.body || 'N/A' }}"
 
       - name: Run AI Reviewer
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body || '' }}
         run: node reviewer.js
