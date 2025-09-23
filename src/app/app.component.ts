@@ -4,15 +4,15 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, DatePipe],
+  imports: [],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
 export class AppComponent {
-  COUnter = 0;
+  counter = 0;
 
   onClick() {
-    this.COUnter++;
-    console.log('Counter:', this.COUnter); // ⚠️ not production-ready logging
+    this.counter++;
+    console.log('Counter:', this.counter); // ⚠️ not production-ready logging
   }
 }
