@@ -62,9 +62,9 @@ async function postComment(body) {
 
 function cleanMarkdown(text) {
   return text
-    .replace(/^#+/gm, "")            // remove any AI-added headings
-    .replace(/Okay.*?:/gi, "")       // remove "Okay, here's..." style
-    .replace(/\n{3,}/g, "\n\n")      // collapse too many newlines
+    .replace(/^#+/gm, "") // remove any AI-added headings
+    .replace(/Okay.*?:/gi, "") // remove "Okay, here's..." style
+    .replace(/\n{3,}/g, "\n\n") // collapse too many newlines
     .trim();
 }
 
@@ -101,9 +101,8 @@ function extractSections(text) {
     const reviewPrompt = `${reviewInstructions}\n\nPR Diff:\n${diff}`;
     const review = cleanMarkdown(await askGemini(reviewPrompt));
 
-    const finalComment = extractSections(
-      `${summary}\n\n${review}`
-    );
+    const rawOutput = `${summary}\n\n${review}`;
+    const finalComment = extractSections(rawOutput);
 
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
