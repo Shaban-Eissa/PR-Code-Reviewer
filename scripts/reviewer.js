@@ -62,9 +62,10 @@ async function postComment(body) {
 
 function cleanMarkdown(text) {
   return text
-    .replace(/^#+/gm, "") // remove any AI-added headings
-    .replace(/Okay.*?:/gi, "") // remove "Okay, here's..." style
-    .replace(/\n{3,}/g, "\n\n") // collapse too many newlines
+    .replace(/```[\s\S]*?```/g, "")  // remove any code fences
+    .replace(/^#+/gm, "")            // remove stray headings
+    .replace(/Okay.*?:/gi, "")       // remove "Okay, here's..." style
+    .replace(/\n{3,}/g, "\n\n")      // collapse extra newlines
     .trim();
 }
 
@@ -83,8 +84,8 @@ function extractSections(text) {
 
   const summary = summaryMatch ? summaryMatch[0].trim() : "";
   const review = reviewMatch ? reviewMatch[0].trim() : "";
-
-  return `${summary}\n\n${review}`;
+ 
+  return `${summary}\n\n${review}`.trim();
 }
 
 // Main
