@@ -60,12 +60,19 @@ async function postComment(body) {
   );
 }
 
-function cleanMarkdown(text) {
-  return text
+function cleanMarkdown(text, mode = "generic") {
+  let cleaned = text
     .replace(/^#+/gm, "") // remove headings
     .replace(/Okay.*?:/gi, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
+  // If we're cleaning a summary, strip out accidental review
+  if (mode === "summary") {
+    cleaned = cleaned.replace(/Code Review[\s\S]*/i, "").trim();
+  }
+
+  return cleaned;
 }
 
 // Main
@@ -79,20 +86,23 @@ function cleanMarkdown(text) {
 
     ### Task
     Write ONLY a short, neutral summary of the changes in this PR.
-    Do NOT provide any review or feedback.
+    Use a bullet list under the heading "Summary of Changes".
+    Do NOT include any review or evaluation.
     PR Diff:
     ${diff}`;
-    const summary = cleanMarkdown(await askGemini(summaryPrompt));
+
+    const summary = cleanMarkdown(await askGemini(summaryPrompt), "summary");
 
     console.log("📝 Generating review...");
     const reviewPrompt = `${instructions}
 
     ### Task
     Write ONLY a strict code review of the changes in this PR.
-    Do NOT repeat the summary.
+    Do NOT include a summary.
     PR Diff:
     ${diff}`;
-    const review = cleanMarkdown(await askGemini(reviewPrompt));
+
+    const review = cleanMarkdown(await askGemini(reviewPrompt), "review");
 
     const finalComment = [
       "## 🤖 AI Pull Request Summary",
