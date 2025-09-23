@@ -60,32 +60,19 @@ async function postComment(body) {
   );
 }
 
-function cleanMarkdown(text) {
-  return text
-    .replace(/```[\s\S]*?```/g, "")  // remove any code fences
-    .replace(/^#+/gm, "")            // remove stray headings
-    .replace(/Okay.*?:/gi, "")       // remove "Okay, here's..." style
-    .replace(/\n{3,}/g, "\n\n")      // collapse extra newlines
+function cleanMarkdown(text, mode = "generic") {
+  let cleaned = text
+    .replace(/^#+/gm, "") // remove headings
+    .replace(/Okay.*?:/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
-}
 
-function getInstruction(section) {
-  const regex = new RegExp(`## ${section}[\\s\\S]*?(?=##|$)`, "i");
-  const match = instructions.match(regex);
-  return match ? match[0].replace(`## ${section}`, "").trim() : "";
-}
+  // If we're cleaning a summary, strip out accidental review
+  if (mode === "summary") {
+    cleaned = cleaned.replace(/Code Review[\s\S]*/i, "").trim();
+  }
 
-const summaryInstructions = getInstruction("Summary Instructions");
-const reviewInstructions = getInstruction("Review Instructions");
-
-function extractSections(text) {
-  const summaryMatch = text.match(/Summary of Changes[\s\S]*?(?=Code Review)/i);
-  const reviewMatch = text.match(/Code Review[\s\S]*/i);
-
-  const summary = summaryMatch ? summaryMatch[0].trim() : "";
-  const review = reviewMatch ? reviewMatch[0].trim() : "";
- 
-  return `${summary}\n\n${review}`.trim();
+  return cleaned;
 }
 
 // Main
@@ -95,15 +82,37 @@ function extractSections(text) {
     const diff = await getPullRequestDiff();
 
     console.log("📝 Generating summary...");
-    const summaryPrompt = `${summaryInstructions}\n\nPR Diff:\n${diff}`;
-    const summary = cleanMarkdown(await askGemini(summaryPrompt));
+    const summaryPrompt = `${instructions}
+
+    ### Task
+    Write ONLY a short, neutral summary of the changes in this PR.
+    Use a bullet list under the heading "Summary of Changes".
+    Do NOT include any review or evaluation.
+    PR Diff:
+    ${diff}`;
+
+    const summary = cleanMarkdown(await askGemini(summaryPrompt), "summary");
 
     console.log("📝 Generating review...");
-    const reviewPrompt = `${reviewInstructions}\n\nPR Diff:\n${diff}`;
-    const review = cleanMarkdown(await askGemini(reviewPrompt));
+    const reviewPrompt = `${instructions}
 
-    const rawOutput = `${summary}\n\n${review}`;
-    const finalComment = extractSections(rawOutput);
+    ### Task
+    Write ONLY a strict code review of the changes in this PR.
+    Do NOT include a summary.
+    PR Diff:
+    ${diff}`;
+
+    const review = cleanMarkdown(await askGemini(reviewPrompt), "review");
+
+    const finalComment = [
+      "## 🤖 AI Pull Request Summary",
+      "",
+      summary,
+      "",
+      "## 🔍 AI Code Review",
+      "",
+      review,
+    ].join("\n");
 
     console.log("💬 Posting combined comment...");
     await postComment(finalComment);
