@@ -1,7 +1,6 @@
 import fetch from "node-fetch";
 import fs from "fs";
 
-// Read env vars
 const token = process.env.GITHUB_TOKEN;
 const geminiKey = process.env.GEMINI_API_KEY;
 const repo = process.env.GITHUB_REPOSITORY;
@@ -9,18 +8,10 @@ const prNumber = process.env.PR_NUMBER;
 
 if (!token || !geminiKey || !repo || !prNumber) {
   console.error("❌ Missing required environment variables.");
-  console.error({
-    GITHUB_TOKEN: token ? "✅ set" : "❌ missing",
-    GEMINI_API_KEY: geminiKey ? "✅ set" : "❌ missing",
-    GITHUB_REPOSITORY: repo || "❌ missing",
-    PR_NUMBER: prNumber || "❌ missing",
-  });
   process.exit(1);
 }
 
 const [owner, repoName] = repo.split("/");
-
-// Load instructions
 const instructions = fs.readFileSync("instructions.md", "utf-8");
 
 // Fetch PR diff
@@ -34,53 +25,29 @@ async function getPullRequestDiff() {
       },
     }
   );
-  if (!res.ok) {
-    console.error("❌ Failed to fetch PR diff:", await res.text());
-    process.exit(1);
-  }
+  if (!res.ok) throw new Error(await res.text());
   return await res.text();
 }
 
-// Gemini review
-async function getAIReview(diff) {
-  const modelName = "gemini-2.0-flash";
-
+// Gemini request
+async function askGemini(prompt) {
+  const model = "gemini-2.0-flash";
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: `${instructions}\n\nDiff:\n\n${diff}`,
-              },
-            ],
-          },
-        ],
-      }),
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
     }
   );
-
-  if (!res.ok) {
-    console.error("❌ Gemini API error:", await res.text());
-    process.exit(1);
-  }
-
+  if (!res.ok) throw new Error(await res.text());
   const data = await res.json();
-  console.log("✅ Gemini Raw Response:", JSON.stringify(data, null, 2));
-
-  const feedback =
-    data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
-    "🤖 No meaningful feedback from Gemini.";
-  return feedback;
+  return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
 }
 
-// Post comment
-async function postComment(feedback) {
-  const res = await fetch(
+// Post PR comment
+async function postComment(body) {
+  await fetch(
     `https://api.github.com/repos/${owner}/${repoName}/issues/${prNumber}/comments`,
     {
       method: "POST",
@@ -88,16 +55,9 @@ async function postComment(feedback) {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        body: `🤖 AI Review Bot Feedback (Gemini)\n\n${feedback}`,
-      }),
+      body: JSON.stringify({ body }),
     }
   );
-  if (!res.ok) {
-    console.error("❌ Failed to post GitHub comment:", await res.text());
-    process.exit(1);
-  }
-  console.log("✅ Comment posted successfully.");
 }
 
 // Main
@@ -106,13 +66,35 @@ async function postComment(feedback) {
     console.log("🔍 Fetching PR diff...");
     const diff = await getPullRequestDiff();
 
-    console.log("🤖 Sending diff to Gemini...");
-    const feedback = await getAIReview(diff);
+    console.log("📝 Generating summary...");
+    const summaryPrompt = `You are a senior frontend engineer. Summarize the key changes in this PR for a reviewer.
+      Focus on:
+      - Added/removed components
+      - Major logic changes
+      - Any suspicious or unconventional patterns
+      Write in plain English, concise.
 
-    console.log("💬 Posting feedback to PR...");
-    await postComment(feedback);
+      PR Diff:\n\n${diff}`;
+    const summary = await askGemini(summaryPrompt);
+
+    console.log("🔎 Generating detailed review...");
+    const reviewPrompt = `${instructions}\n\nHere is the PR diff:\n\n${diff}`;
+    const review = await askGemini(reviewPrompt);
+
+    const finalComment = `
+      ### 🤖 AI Pull Request Summary
+      ${summary}
+
+      ### 🔍 AI Code Review
+      ${review}
+      `;
+
+    console.log("💬 Posting combined comment...");
+    await postComment(finalComment);
+
+    console.log("✅ One comment with summary + review posted.");
   } catch (err) {
-    console.error("❌ Unexpected error:", err);
+    console.error("❌ Error:", err.message);
     process.exit(1);
   }
 })();
